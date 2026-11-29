@@ -38,13 +38,14 @@ public class ApiController {
     private final SecretKey key;
     private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
     private final SecureRandom random = new SecureRandom();
-    private static final Set<String> CURRENCIES = Set.of("EUR", "USD", "GBP", "CHF", "CNY", "CAD", "AUD", "INR");
+    private static final Set<String> CURRENCIES = Set.of("EUR", "USD", "GBP", "CHF", "CNY", "CAD", "AUD", "INR", "HKD", "SGD");
     public ApiController(JdbcTemplate db, ObjectMapper json, @Value("${JWT_SECRET:development-only-change-this-secret}") String secret) {
         this.db = db; this.json = json;
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
     record Account(@NotBlank @Size(max=200) String email, @NotBlank @Size(min=8,max=72) String password, @Size(max=120) String name) {}
     record Settings(@NotBlank @Size(max=120) String name, @Min(1) @Max(500) int tablesCount, String currency, Boolean deliveryEnabled, @Size(max=2048) String googleReviewUrl, String countryCode, Boolean acceptCash, Boolean acceptCard, @Size(max=20) List<@NotBlank String> selectedProviders) {}
+    record Design(@NotBlank @Pattern(regexp="^#[0-9a-fA-F]{6}$") String heroColor, @NotBlank @Size(max=200) String heroMessage, @Pattern(regexp="^(garden|terracotta|midnight|bistro|citrus|berry|coastal|olive|saffron|plum|slate|rose)$") String heroStyle) {}
     record Password(@NotBlank @Size(max=72) String password) {}
     record Item(@NotBlank @Size(max=120) String name, @Size(max=500) String description,
             @Min(0) @Max(10000000) int price, @Size(max=100) String category,
@@ -106,6 +107,26 @@ public class ApiController {
             providers.add(new Provider("uber_eats", "Uber Eats", "delivery", "https://merchants.ubereats.com/de/de/business/restaurants/"));
             providers.add(new Provider("wolt", "Wolt", "delivery", "https://explore.wolt.com/en/aut/contact"));
         }
+        if (Set.of("US", "GB", "CA", "AU", "ES", "CH").contains(country))
+            providers.add(new Provider("uber_eats", "Uber Eats", "delivery", "https://merchants.ubereats.com/"));
+        if (Set.of("US", "CA", "AU").contains(country))
+            providers.add(new Provider("doordash", "DoorDash", "delivery", "https://get.doordash.com/"));
+        if (country.equals("GB"))
+            providers.add(new Provider("just_eat", "Just Eat", "delivery", "https://restaurants.just-eat.co.uk/"));
+        if (country.equals("ES"))
+            providers.add(new Provider("glovo", "Glovo", "delivery", "https://sell.glovoapp.com/"));
+        if (country.equals("CH"))
+            providers.add(new Provider("just_eat_ch", "Just Eat", "delivery", "https://www.just-eat.ch/"));
+        if (Set.of("HK", "SG").contains(country))
+            providers.add(new Provider("foodpanda", "foodpanda", "delivery", country.equals("HK") ? "https://www.foodpanda.hk/" : "https://partner.foodpanda.sg/"));
+        if (country.equals("SG"))
+            providers.add(new Provider("grabfood", "GrabFood", "delivery", "https://www.grab.com/sg/merchant/food/"));
+        if (country.equals("CN")) {
+            providers.add(new Provider("wechat_pay", "WeChat Pay", "payment", "https://pay.wechatpay.cn/"));
+            providers.add(new Provider("alipay", "Alipay", "payment", "https://b.alipay.com/"));
+            providers.add(new Provider("meituan", "Meituan Waimai", "delivery", "https://kd.meituan.com/"));
+            providers.add(new Provider("eleme", "Ele.me", "delivery", "https://www.ele.me/"));
+        }
         return providers;
     }
 
@@ -124,7 +145,15 @@ public class ApiController {
         return Arrays.stream(Locale.getISOCountries()).map(code -> Map.of("code", code, "name", new Locale.Builder().setRegion(code).build().getDisplayCountry(Locale.ENGLISH)))
                 .sorted(Comparator.comparing(entry -> entry.get("name"))).toList();
     }
-    @GetMapping("/me") public Map<String,Object> me(@RequestHeader(value="Authorization",required=false) String auth) { return one("SELECT id,email,name,tables_count,slug,currency,delivery_enabled,google_review_url,country_code,accept_cash,accept_card FROM owners WHERE id=?",owner(auth)); }
+    @GetMapping("/provider-countries")
+    public List<Map<String,String>> providerCountries() {
+        return countries().stream().filter(country -> {
+            var providers = availableProviders(country.get("code"));
+            return providers.stream().anyMatch(provider -> provider.type().equals("payment"))
+                    && providers.stream().anyMatch(provider -> provider.type().equals("delivery"));
+        }).toList();
+    }
+    @GetMapping("/me") public Map<String,Object> me(@RequestHeader(value="Authorization",required=false) String auth) { return one("SELECT id,email,name,tables_count,slug,currency,delivery_enabled,google_review_url,country_code,accept_cash,accept_card,hero_color,hero_message,hero_style,CASE WHEN hero_image IS NOT NULL THEN '/api/public/' || slug || '/hero?v=' || md5(hero_image) END AS hero_image_url FROM owners WHERE id=?",owner(auth)); }
     @Transactional @PutMapping("/me") public Map<String,Object> settings(@RequestHeader(value="Authorization",required=false) String auth,@Valid @RequestBody Settings s) {
         int ownerId = owner(auth);
         var current = one("SELECT country_code FROM owners WHERE id=? FOR UPDATE", ownerId);
@@ -192,6 +221,24 @@ public class ApiController {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("detail", "Image must be under 5 MB"));
     }
 
+    @PutMapping("/design") public Map<String,Object> design(@RequestHeader(value="Authorization",required=false) String auth, @Valid @RequestBody Design design) {
+        db.update("UPDATE owners SET hero_color=?,hero_message=?,hero_style=COALESCE(?,hero_style) WHERE id=?", design.heroColor(), design.heroMessage().trim(), design.heroStyle(), owner(auth));
+        return Map.of("ok", true);
+    }
+    @PutMapping(value="/design/image", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String,Object> heroUpload(@RequestHeader(value="Authorization",required=false) String auth, @RequestPart("photo") MultipartFile file) throws IOException {
+        int ownerId = owner(auth); Photo photo = readPhoto(file);
+        db.update("UPDATE owners SET hero_image=?,hero_image_type=? WHERE id=?", photo.bytes(), photo.contentType(), ownerId);
+        return Map.of("ok", true);
+    }
+    @DeleteMapping("/design/image") public Map<String,Object> heroDelete(@RequestHeader(value="Authorization",required=false) String auth) {
+        db.update("UPDATE owners SET hero_image=NULL,hero_image_type=NULL WHERE id=?", owner(auth)); return Map.of("ok", true);
+    }
+    @GetMapping("/public/{slug}/hero") public ResponseEntity<byte[]> hero(@PathVariable String slug) {
+        var image = one("SELECT hero_image,hero_image_type FROM owners WHERE slug=? AND hero_image IS NOT NULL", slug);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType((String)image.get("hero_image_type"))).header("Cache-Control", "no-cache").body((byte[])image.get("hero_image"));
+    }
+
     @PostMapping(value="/menu", consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String,Object> addMenuWithPhoto(@RequestHeader(value="Authorization",required=false) String auth,
             @Valid @RequestPart("item") Item item, @RequestPart(value="photo",required=false) MultipartFile file) throws IOException {
@@ -232,14 +279,14 @@ public class ApiController {
 
     @DeleteMapping("/menu/{item}") public Map<String,Object> deleteMenu(@RequestHeader(value="Authorization",required=false) String auth,@PathVariable int item) { db.update("DELETE FROM menu WHERE id=? AND owner_id=?",item,owner(auth)); return Map.of("ok",true); }
     @GetMapping("/public/{slug}") public Map<String,Object> publicMenu(@PathVariable String slug) {
-        var restaurant=one("SELECT id,name,tables_count,currency,delivery_enabled,google_review_url,country_code,accept_cash,accept_card FROM owners WHERE slug=?",slug);
+        var restaurant=one("SELECT id,name,tables_count,currency,delivery_enabled,google_review_url,country_code,accept_cash,accept_card,hero_color,hero_message,hero_style,CASE WHEN hero_image IS NOT NULL THEN '/api/public/' || slug || '/hero?v=' || md5(hero_image) END AS hero_image_url FROM owners WHERE slug=?",slug);
         var result=new LinkedHashMap<String,Object>(restaurant); result.remove("id"); result.put("menu",db.queryForList("SELECT id,name,description,price,category,allergens,available,CASE WHEN photo IS NOT NULL THEN '/api/public/' || (SELECT slug FROM owners WHERE id=menu.owner_id) || '/menu/' || id || '/photo?v=' || md5(photo) END AS photo_url FROM menu WHERE owner_id=? ORDER BY id",restaurant.get("id"))); return result;
     }
     @Transactional @PostMapping("/public/{slug}/orders") public Map<String,Object> order(@PathVariable String slug,@Valid @RequestBody Order order) throws Exception {
         var restaurant=one("SELECT id,tables_count,currency,delivery_enabled,accept_cash,accept_card FROM owners WHERE slug=? FOR UPDATE",slug);
         if (order.tableNumber()!=null && order.tableNumber()>(int)restaurant.get("tables_count")) throw fail(HttpStatus.NOT_FOUND,"Table not found");
         String fulfillment = order.tableNumber()!=null ? "table" : Objects.toString(order.fulfillment(), "takeaway");
-        if (!Set.of("table", "takeaway", "delivery").contains(fulfillment) || (fulfillment.equals("table") && order.tableNumber()==null) || (order.tableNumber()!=null && order.fulfillment()!=null && !order.fulfillment().equals("table")))
+        if (!Set.of("table", "eat_in", "takeaway", "delivery").contains(fulfillment) || (fulfillment.equals("table") && order.tableNumber()==null) || (order.tableNumber()!=null && order.fulfillment()!=null && !order.fulfillment().equals("table")))
             throw fail(HttpStatus.BAD_REQUEST,"Invalid order type");
         if (fulfillment.equals("delivery") && !Boolean.TRUE.equals(restaurant.get("delivery_enabled"))) throw fail(HttpStatus.BAD_REQUEST,"Delivery is not available");
         if (fulfillment.equals("delivery") && (order.deliveryName()==null || order.deliveryName().isBlank() || order.deliveryPhone()==null || order.deliveryPhone().isBlank() || order.deliveryAddress()==null || order.deliveryAddress().isBlank()))

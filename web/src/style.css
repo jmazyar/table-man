@@ -199,3 +199,93 @@ button:hover:not(:disabled){transform:translateY(-1px)}
 .header-actions{display:flex;align-items:center;gap:10px}.header-signout{min-height:44px;padding:10px 16px;border:1px solid #b7cbbc;border-radius:999px;background:transparent;color:#245b45;font-size:.875rem}.header-signout:hover{background:#e9f0e6}.header-actions .header-link{white-space:nowrap}@media(max-width:480px){.header-actions{gap:6px}.header-actions .header-link,.header-signout{font-size:.75rem;padding:9px 10px}.brand{font-size:19px}}
 
 .provider-settings h3{font-size:1rem;margin:20px 0 8px}.provider-option{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #e4ebe1}.provider-option label{flex:1;min-width:140px;margin:0}.provider-option span{font-size:.8rem;color:#617269}.provider-option a{font-size:.8rem;color:#2f6b4d}.provider-settings small{display:block;margin-top:14px}
+
+/* Restaurant guest page design */
+.guest-hero { background-size: cover; background-position: center; color: #fff; }
+.guest-hero .eyebrow, .guest-hero-mark { color: #e5f1db; }
+.hero-preview { display: block; width: 100%; max-width: 520px; max-height: 220px; object-fit: cover; border-radius: 14px; }
+
+/* Guest page design presets */
+.hero-style-garden { background-image: radial-gradient(circle at 87% 20%, #ffffff20 0 14%, transparent 14.3%), linear-gradient(125deg, transparent 45%, #00000030); }
+.hero-style-terracotta { background-image: radial-gradient(ellipse at 85% 100%, #f9d6a234 0 35%, transparent 35.5%), linear-gradient(115deg, transparent 50%, #00000030); }
+.hero-style-midnight { background-image: repeating-linear-gradient(135deg, transparent 0 28px, #ffffff0c 29px 30px), linear-gradient(90deg, transparent, #00000040); }
+.hero-style-bistro { background-image: radial-gradient(circle at 90% 50%, transparent 0 80px, #ffffff1c 81px 83px, transparent 84px 120px, #ffffff1c 121px 123px, transparent 124px), linear-gradient(125deg, transparent, #00000030); }
+.hero-style-citrus { background-image: radial-gradient(circle at 90% 10%, #f8e4a832 0 22%, transparent 22.5%), linear-gradient(110deg, transparent, #00000036); }
+.hero-style-berry { background-image: radial-gradient(ellipse at 100% 0%, #f3bdc92c 0 32%, transparent 32.5%), linear-gradient(125deg, transparent, #00000036); }
+.design-presets { border: 0; padding: 0; margin: 0; min-width: 0; }
+.design-presets legend { font-weight: 700; font-size: 1.15rem; }
+.preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
+.preset-option { display: flex; flex-direction: column; align-items: stretch; gap: 5px; text-align: left; padding: 8px; color: #26382e; background: #fff; border: 2px solid #dbe4db; border-radius: 14px; }
+.preset-option:hover, .preset-option.selected { border-color: #315f42; }
+.preset-option:focus-visible { outline: 3px solid #bd8040; outline-offset: 2px; }
+.preset-option > small { color: #5a6d60; }
+.preset-swatch { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-height: 115px; padding: 13px; border-radius: 8px; background-size: cover; color: #fff; overflow-wrap: anywhere; }
+.preset-swatch span { font-size: .57rem; letter-spacing: .12em; }
+.preset-swatch strong { font-size: 1.05rem; line-height: 1.15; }
+.preset-swatch small { margin-top: 4px; padding: 3px 7px; border: 1px solid #ffffff8a; border-radius: 20px; font-size: .6rem; }
+
+/* Full guest-page palettes; scoped so the owner dashboard keeps its design. */
+.theme-garden { --guest-bg:#f1f6ee; --guest-ink:#213b2d; --guest-muted:#53695a; --guest-accent:#245b45; --guest-soft:#dcebd9; --guest-card:#ffffff; --guest-border:#d3e3d2; }
+.theme-terracotta { --guest-bg:#fbf2ec; --guest-ink:#482c25; --guest-muted:#785e53; --guest-accent:#914b35; --guest-soft:#f4e1d5; --guest-card:#fffaf6; --guest-border:#ead5c9; }
+.theme-midnight { --guest-bg:#eef3f5; --guest-ink:#233944; --guest-muted:#526a75; --guest-accent:#304e5d; --guest-soft:#dbe8ec; --guest-card:#ffffff; --guest-border:#d0e0e5; }
+.theme-bistro { --guest-bg:#f6f0e8; --guest-ink:#3f3028; --guest-muted:#706056; --guest-accent:#594638; --guest-soft:#e9dfd1; --guest-card:#fffcf8; --guest-border:#e1d6c8; }
+.theme-citrus { --guest-bg:#fcf7e9; --guest-ink:#47351d; --guest-muted:#756144; --guest-accent:#80511e; --guest-soft:#f3e7c2; --guest-card:#fffdf5; --guest-border:#eadebb; }
+.theme-berry { --guest-bg:#faf0f3; --guest-ink:#452b36; --guest-muted:#765d67; --guest-accent:#713d51; --guest-soft:#eedde4; --guest-card:#fffafd; --guest-border:#e8d4dc; }
+body:has(.guest.theme-garden) { background: #f1f6ee; }
+body:has(.guest.theme-terracotta) { background: #fbf2ec; }
+body:has(.guest.theme-midnight) { background: #eef3f5; }
+body:has(.guest.theme-bistro) { background: #f6f0e8; }
+body:has(.guest.theme-citrus) { background: #fcf7e9; }
+body:has(.guest.theme-berry) { background: #faf0f3; }
+.guest { color: var(--guest-ink); }
+.guest p, .guest small { color: var(--guest-muted); }
+.guest .eyebrow { color: var(--guest-accent); }
+.guest .guest-hero p, .guest .guest-hero .eyebrow { color: #fff; }
+.guest .card, .guest .menu-item, .guest .scanner-panel { background: var(--guest-card); border-color: var(--guest-border); }
+.guest button:not(.secondary):not(.text):not(.add-button):not(.icon-button), .guest .button-link { background: var(--guest-accent); color: #fff; }
+.guest button.secondary, .guest .guest-actions .button-link:nth-child(2), .guest .guest-actions .review-link, .guest .add-button, .guest .icon-button, .guest .table-pill { background: var(--guest-soft); color: var(--guest-accent); }
+.guest button.text { color: var(--guest-accent); }
+.guest label { color: var(--guest-ink); }
+.guest input, .guest textarea, .guest select { border-color: var(--guest-border); color: var(--guest-ink); accent-color: var(--guest-accent); }
+.preset-example { display:block; padding:6px; border-radius:10px; background:var(--guest-bg); }
+.preset-example-menu { display:flex; gap:4px; padding:7px 0 2px; }
+.preset-example-menu i { height:14px; flex:1; border-radius:3px; background:var(--guest-card); border:1px solid var(--guest-border); }
+body:has(.guest) header { background: transparent; }
+
+/* Guest ordering and reservation tabs */
+.guest [hidden] { display: none; }
+.guest-tabs { position: static; display: flex; gap: 8px; margin: 22px 0 0; padding: 6px; border: 1px solid var(--guest-border); border-radius: 14px; background: var(--guest-card); }
+.guest-tabs a { flex: 1; display: flex; justify-content: center; align-items: center; min-height: 52px; padding: 12px; border-radius: 10px; color: var(--guest-ink); }
+.guest-tabs a[aria-current="page"] { background: var(--guest-accent); color: #fff; }
+.guest-quick-actions { margin-top: 12px; }
+.guest .fulfillment { padding-top: 20px; margin-bottom: 20px; }
+.guest .fulfillment-options label:has(input[type=radio]) { min-height: 52px; padding: 12px; margin: 6px 0; border: 1px solid var(--guest-border); border-radius: 10px; }
+.guest .fulfillment-options label:has(input[type=radio]:checked) { background: var(--guest-soft); }
+.guest .add-button { width: 50px; min-height: 50px; }
+
+/* Additional guest designs */
+.theme-coastal { --guest-bg:#edf7f7; --guest-ink:#183d46; --guest-muted:#536d71; --guest-accent:#246076; --guest-soft:#d7ecec; --guest-card:#fff; --guest-border:#cde3e3; }
+.theme-olive { --guest-bg:#f4f5ea; --guest-ink:#303b24; --guest-muted:#646c55; --guest-accent:#505f32; --guest-soft:#e3e9d3; --guest-card:#fdfef9; --guest-border:#dae1ca; }
+.theme-saffron { --guest-bg:#fcf5e7; --guest-ink:#483619; --guest-muted:#756443; --guest-accent:#805314; --guest-soft:#f3e6c5; --guest-card:#fffdf8; --guest-border:#ebdfc2; }
+.theme-plum { --guest-bg:#f5f0f8; --guest-ink:#3d2d45; --guest-muted:#6e5b75; --guest-accent:#563b65; --guest-soft:#e9dfef; --guest-card:#fefbff; --guest-border:#e0d4e7; }
+.theme-slate { --guest-bg:#f1f4f6; --guest-ink:#273640; --guest-muted:#5b6c77; --guest-accent:#3e4c5a; --guest-soft:#dfe7eb; --guest-card:#fff; --guest-border:#d6e0e5; }
+.theme-rose { --guest-bg:#fbf1ef; --guest-ink:#482d2c; --guest-muted:#765e5b; --guest-accent:#874f50; --guest-soft:#f1dfdb; --guest-card:#fffaf9; --guest-border:#ead5d1; }
+.hero-style-coastal { background-image: repeating-linear-gradient(165deg,transparent 0 30px,#ffffff17 31px 33px),linear-gradient(110deg,transparent,#00000030); }
+.hero-style-olive { background-image: radial-gradient(ellipse at 85% 30%,#ffffff20 0 20%,transparent 20.5%),linear-gradient(130deg,transparent,#00000030); }
+.hero-style-saffron { background-image: repeating-linear-gradient(45deg,transparent 0 22px,#ffffff0e 23px 25px),linear-gradient(110deg,transparent,#00000030); }
+.hero-style-plum { background-image: radial-gradient(circle at 85% 40%,transparent 0 65px,#ffffff20 66px 68px,transparent 69px 105px,#ffffff18 106px 108px,transparent 109px),linear-gradient(110deg,transparent,#00000030); }
+.hero-style-slate { background-image: repeating-linear-gradient(90deg,transparent 0 44px,#ffffff12 45px 46px),linear-gradient(110deg,transparent,#00000030); }
+.hero-style-rose { background-image: radial-gradient(ellipse at 95% 100%,#ffffff25 0 35%,transparent 35.5%),linear-gradient(110deg,transparent,#00000030); }
+/* Quiet repeating patterns remain visible around cards throughout the guest page. */
+body:has(.guest.theme-garden), .preset-example.theme-garden { background: radial-gradient(#86a88b35 1.3px, transparent 1.4px) 0 0 / 24px 24px, #f1f6ee; }
+body:has(.guest.theme-terracotta), .preset-example.theme-terracotta { background: repeating-linear-gradient(135deg,#b86e4e10 0 2px,transparent 2px 30px), #fbf2ec; }
+body:has(.guest.theme-midnight), .preset-example.theme-midnight { background: linear-gradient(#6c929c18 1px, transparent 1px) 0 0 / 40px 40px, #eef3f5; }
+body:has(.guest.theme-bistro), .preset-example.theme-bistro { background: repeating-linear-gradient(90deg,#9a806413 0 1px,transparent 1px 28px), #f6f0e8; }
+body:has(.guest.theme-citrus), .preset-example.theme-citrus { background: radial-gradient(#d2aa4c25 2px, transparent 2.5px) 0 0 / 32px 32px, #fcf7e9; }
+body:has(.guest.theme-berry), .preset-example.theme-berry { background: repeating-linear-gradient(145deg,#b66b8912 0 2px,transparent 2px 36px), #faf0f3; }
+body:has(.guest.theme-coastal), .preset-example.theme-coastal { background: repeating-linear-gradient(165deg,#68a6ae1b 0 2px,transparent 2px 34px), #edf7f7; }
+body:has(.guest.theme-olive), .preset-example.theme-olive { background: radial-gradient(#8da16b30 1.5px,transparent 2px) 0 0 / 28px 28px, #f4f5ea; }
+body:has(.guest.theme-saffron), .preset-example.theme-saffron { background: repeating-linear-gradient(45deg,#c49a4218 0 1px,transparent 1px 24px), #fcf5e7; }
+body:has(.guest.theme-plum), .preset-example.theme-plum { background: radial-gradient(#a87fbb25 2px,transparent 2.5px) 0 0 / 34px 34px, #f5f0f8; }
+body:has(.guest.theme-slate), .preset-example.theme-slate { background: linear-gradient(#8aa4b315 1px,transparent 1px) 0 0 / 36px 36px, #f1f4f6; }
+body:has(.guest.theme-rose), .preset-example.theme-rose { background: repeating-linear-gradient(135deg,#c4898615 0 2px,transparent 2px 34px), #fbf1ef; }

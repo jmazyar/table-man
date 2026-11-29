@@ -44,3 +44,10 @@ CREATE TABLE IF NOT EXISTS restaurant_provider_preferences (
     provider_id TEXT NOT NULL,
     PRIMARY KEY(owner_id, country_code, provider_id)
 );
+
+ALTER TABLE owners ADD COLUMN IF NOT EXISTS hero_color TEXT NOT NULL DEFAULT '#355e43';
+ALTER TABLE owners ADD COLUMN IF NOT EXISTS hero_image BYTEA;
+ALTER TABLE owners ADD COLUMN IF NOT EXISTS hero_image_type TEXT;
+ALTER TABLE owners ADD COLUMN IF NOT EXISTS hero_message TEXT NOT NULL DEFAULT 'Make yourself at home. Good food is just a few taps away.';
+
+ALTER TABLE owners ADD COLUMN IF NOT EXISTS hero_style TEXT NOT NULL DEFAULT 'garden';
