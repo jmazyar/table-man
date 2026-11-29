@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 workspace/uploads/*
 !workspace/uploads/.gitkeep
+workspace/postgres/

@@ -11,6 +11,7 @@ from psycopg.rows import dict_row
 
 app = FastAPI()
 SECRET = os.environ['JWT_SECRET']
+CURRENCIES = {'EUR', 'USD', 'GBP', 'CHF', 'CNY', 'CAD', 'AUD', 'INR'}
 
 def db():
     return psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row)
@@ -19,8 +20,11 @@ def db():
 def setup():
     with db() as c:
         c.execute('''CREATE TABLE IF NOT EXISTS owners (id SERIAL PRIMARY KEY, email TEXT UNIQUE NOT NULL, password TEXT NOT NULL, name TEXT NOT NULL, tables_count INTEGER NOT NULL DEFAULT 1, slug TEXT UNIQUE NOT NULL)''')
+        c.execute("ALTER TABLE owners ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'EUR'")
         c.execute('''CREATE TABLE IF NOT EXISTS menu (id SERIAL PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES owners(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', price INTEGER NOT NULL CHECK(price >= 0))''')
         c.execute('''CREATE TABLE IF NOT EXISTS orders (id SERIAL PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES owners(id), table_number INTEGER NOT NULL, items JSONB NOT NULL, total INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'new', created_at TIMESTAMPTZ NOT NULL DEFAULT now())''')
+
+        c.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'EUR'")
 
 class Account(BaseModel):
     email: str = Field(min_length=3, max_length=200)
@@ -29,6 +33,9 @@ class Account(BaseModel):
 class Settings(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     tables_count: int = Field(ge=1, le=500)
+    currency: str | None = None
+class DeleteAccount(BaseModel):
+    password: str = Field(min_length=1, max_length=72)
 class MenuItem(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     description: str = Field(default='', max_length=500)
@@ -42,7 +49,11 @@ class Status(BaseModel):
 def owner(authorization: str = Header(default='')):
     try:
         token = authorization.removeprefix('Bearer ')
-        return int(jwt.decode(token, SECRET, algorithms=['HS256'])['sub'])
+        owner_id = int(jwt.decode(token, SECRET, algorithms=['HS256'])['sub'])
+        with db() as c:
+            if not c.execute('SELECT id FROM owners WHERE id=%s', (owner_id,)).fetchone():
+                raise ValueError('Account no longer exists')
+        return owner_id
     except Exception:
         raise HTTPException(401, 'Please sign in')
 
@@ -72,11 +83,23 @@ from fastapi import Depends
 @app.get('/api/me')
 def me(id: int = Depends(owner)):
     with db() as c:
-        return c.execute('SELECT id,email,name,tables_count,slug FROM owners WHERE id=%s', (id,)).fetchone()
+        return c.execute('SELECT id,email,name,tables_count,slug,currency FROM owners WHERE id=%s', (id,)).fetchone()
 @app.put('/api/me')
 def settings(s: Settings, id: int = Depends(owner)):
+    if s.currency is not None and s.currency not in CURRENCIES:
+        raise HTTPException(400, 'Unsupported currency')
     with db() as c:
-        c.execute('UPDATE owners SET name=%s,tables_count=%s WHERE id=%s', (s.name, s.tables_count, id))
+        c.execute('UPDATE owners SET name=%s,tables_count=%s,currency=COALESCE(%s,currency) WHERE id=%s', (s.name, s.tables_count, s.currency, id))
+    return {'ok': True}
+
+@app.delete('/api/me')
+def delete_account(account: DeleteAccount, id: int = Depends(owner)):
+    with db() as c:
+        row = c.execute('SELECT password FROM owners WHERE id=%s FOR UPDATE', (id,)).fetchone()
+        if not row or not bcrypt.checkpw(account.password.encode(), row['password'].encode()):
+            raise HTTPException(401, 'Incorrect password')
+        c.execute('DELETE FROM orders WHERE owner_id=%s', (id,))
+        c.execute('DELETE FROM owners WHERE id=%s', (id,))
     return {'ok': True}
 @app.get('/api/menu')
 def menu(id: int = Depends(owner)):
@@ -94,21 +117,21 @@ def delete_item(item_id: int, id: int = Depends(owner)):
 @app.get('/api/public/{slug}')
 def public_menu(slug: str):
     with db() as c:
-        restaurant = c.execute('SELECT id,name,tables_count FROM owners WHERE slug=%s', (slug,)).fetchone()
+        restaurant = c.execute('SELECT id,name,tables_count,currency FROM owners WHERE slug=%s', (slug,)).fetchone()
         if not restaurant: raise HTTPException(404, 'Restaurant not found')
         items = c.execute('SELECT id,name,description,price FROM menu WHERE owner_id=%s ORDER BY id', (restaurant['id'],)).fetchall()
-        return {'name': restaurant['name'], 'tables_count': restaurant['tables_count'], 'menu': items}
+        return {'name': restaurant['name'], 'tables_count': restaurant['tables_count'], 'currency': restaurant['currency'], 'menu': items}
 @app.post('/api/public/{slug}/orders')
 def place_order(slug: str, order: Order):
     from psycopg.types.json import Jsonb
     with db() as c:
-        restaurant = c.execute('SELECT id,tables_count FROM owners WHERE slug=%s', (slug,)).fetchone()
+        restaurant = c.execute('SELECT id,tables_count,currency FROM owners WHERE slug=%s FOR UPDATE', (slug,)).fetchone()
         if not restaurant or order.table_number > restaurant['tables_count']: raise HTTPException(404, 'Table not found')
         rows = c.execute('SELECT id,name,price FROM menu WHERE owner_id=%s AND id=ANY(%s)', (restaurant['id'], order.items)).fetchall()
         by_id = {r['id']: r for r in rows}
         if any(i not in by_id for i in order.items): raise HTTPException(400, 'Menu has changed, please refresh')
         items = [by_id[i] for i in order.items]
-        result = c.execute('INSERT INTO orders (owner_id,table_number,items,total) VALUES (%s,%s,%s,%s) RETURNING id', (restaurant['id'],order.table_number,Jsonb(items),sum(i['price'] for i in items))).fetchone()
+        result = c.execute('INSERT INTO orders (owner_id,table_number,items,total,currency) VALUES (%s,%s,%s,%s,%s) RETURNING id', (restaurant['id'],order.table_number,Jsonb(items),sum(i['price'] for i in items),restaurant['currency'])).fetchone()
         return result
 @app.get('/api/orders')
 def orders(id: int = Depends(owner)):

@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: restaurant
       POSTGRES_PASSWORD: ${DB_PASSWORD:-restaurant_dev_password}
     volumes:
-      - database:/var/lib/postgresql/data
+      - ./workspace/postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U restaurant"]
       interval: 5s
@@ -28,5 +28,3 @@ services:
       - "${PORT:-8080}:80"
     depends_on:
       - api
-volumes:
-  database:
