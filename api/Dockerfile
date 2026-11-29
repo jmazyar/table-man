@@ -6,6 +6,6 @@ COPY src ./src
 RUN mvn -B package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /app/target/tablelane-api-1.0.0.jar app.jar
+COPY --from=build /app/target/tableman-api-1.0.0.jar app.jar
 EXPOSE 8000
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -1,6 +1,6 @@
-# TableLane
+# TableMan
 
-A first-stage restaurant ordering application. Restaurant owners create an account, configure tables, build a menu, print a QR code for each table and manage incoming orders. Guests scan a table QR code, view the menu and submit an order.
+A first-stage restaurant ordering application. Restaurant owners create an account, configure tables, build and edit a menu with categories, allergens and availability, print a QR code for each table and manage incoming orders, table service requests and completed-order reports. When an owner enables restaurant-managed delivery in settings, guests can request delivery and provide their contact details. Guests scan a table QR code, view the menu and submit an order.
 
 ## Run locally
 
@@ -30,3 +30,19 @@ The application contains a React web frontend, a Java Spring Boot REST API and P
 - `workspace/postgres` holds local PostgreSQL data, and `workspace/uploads` is reserved for other future uploaded files.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how the services, data and user flows connect.
+
+Restaurant-managed delivery is an order request. The restaurant contacts the guest to arrange fulfillment. No delivery provider or payment processor is connected.
+
+## Google links and kitchen display
+
+The owner dashboard provides a reservation link that can be added to a Google Business Profile where supported. Add a Google review link in restaurant settings to show a review button to guests. These links do not synchronize Google reservations or reviews with TableMan. The kitchen display uses the signed-in owner account and refreshes every 15 seconds.
+
+## Table service
+
+Owners can use the table grid on a phone or tablet to mark tables available, occupied, reserved or cleaning and enter table orders. The table grid shows active orders and open guest requests. Status is set by staff and is not linked to reservation availability or payments.
+
+## Restaurant settings
+
+Owners can choose a country and currency, enable restaurant-managed delivery, and select whether cash and card are accepted in person. Guests can record a payment preference with their order. This does not collect payment or connect a payment or delivery provider. Existing restaurants start with their country unset and both in-person payment preferences enabled.
+
+The settings page lists selected payment and delivery providers by country. The initial provider catalog covers Germany and Stripe's listed supported countries. Saved provider choices are preferences only and do not connect accounts, process payments or dispatch orders. Provider eligibility and delivery coverage vary by location.
