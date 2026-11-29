@@ -1,8 +1,7 @@
 .env
 node_modules/
 dist/
-__pycache__/
-*.pyc
+target/
 workspace/uploads/*
 !workspace/uploads/.gitkeep
 workspace/postgres/

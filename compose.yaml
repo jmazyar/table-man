@@ -15,7 +15,9 @@ services:
   api:
     build: ./api
     environment:
-      DATABASE_URL: postgresql://restaurant:${DB_PASSWORD:-restaurant_dev_password}@database:5432/restaurant
+      JDBC_DATABASE_URL: jdbc:postgresql://database:5432/restaurant
+      DB_USER: restaurant
+      DB_PASSWORD: ${DB_PASSWORD:-restaurant_dev_password}
       JWT_SECRET: ${JWT_SECRET:-development-only-change-this-secret}
     depends_on:
       database:
